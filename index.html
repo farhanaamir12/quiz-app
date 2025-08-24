@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Responsive Quiz App</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+  body{
+    font-family:Arial, sans-serif;
+    background:#f9fafb;
+    margin:0;
+    padding:20px;
+    display:flex;
+    justify-content:center;
+  }
+  .card{
+    width:100%;
+    max-width:900px;
+    background:#fff;
+    padding:20px;
+    border-radius:8px;
+    box-shadow:0 2px 8px rgba(0,0,0,.1);
+  }
+  h2,h3{margin-top:0}
+  .question{font-weight:bold;margin:12px 0;}
+  .option{
+    margin:6px 0;
+    display:block;
+    padding:10px;
+    border-radius:6px;
+    border:1px solid #ddd;
+    background:#f9fafb;
+  }
+  button{
+    margin-top:10px;
+    padding:10px 16px;
+    border:none;
+    border-radius:6px;
+    background:#2563eb;
+    color:#fff;
+    cursor:pointer;
+    font-size:15px;
+  }
+  button:disabled{background:#ccc}
+  .subject-btn{
+    display:block;
+    width:100%;
+    margin:8px 0;
+    padding:14px;
+    font-size:16px;
+    background:#10b981;
+  }
+  .timer{font-weight:bold;margin:10px 0;color:#dc2626;}
+  .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;}
+  table{width:100%;border-collapse:collapse;margin-top:12px;}
+  th,td{padding:8px;border-bottom:1px solid #e5e7eb;text-align:left;}
+  th{background:#f3f4f6;}
+  .correct{background:#bbf7d0;}   /* green */
+  .incorrect{background:#fecaca;} /* red */
+
+  /* === Responsive Design === */
+  @media (min-width: 768px){ /* Tablet and up */
+    .row{justify-content:flex-start;}
+    .option{flex:1;}
+  }
+  @media (min-width: 1024px){ /* Desktop */
+    .quiz-layout{
+      display:grid;
+      grid-template-columns:2fr 1fr;
+      gap:20px;
+    }
+    .quiz-main{padding-right:10px;}
+    .quiz-side{border-left:2px solid #f3f4f6;padding-left:10px;}
+  }
+</style>
+</head>
+<body>
+<div class="card" id="app"></div>
+
+<script>
+// --- Questions (10 each with 4 options) ---
+const QUIZ_DATA = {
+  HTML: [
+    {q:"What does HTML stand for?", options:["Hyper Text Markup Language","High Text Machine Language","Hyperlinks Text Mark Language","Home Tool Markup Language"], answer:0},
+    {q:"Which tag makes a hyperlink?", options:["&lt;a&gt;","&lt;link&gt;","&lt;p&gt;","&lt;button&gt;"], answer:0},
+    {q:"Largest heading tag?", options:["&lt;h6&gt;","&lt;h1&gt;","&lt;title&gt;","&lt;h3&gt;"], answer:1},
+    {q:"Which tag creates a line break?", options:["&lt;br&gt;","&lt;break&gt;","&lt;lb&gt;","&lt;line&gt;"], answer:0},
+    {q:"Which attribute sets inline CSS?", options:["class","id","style","css"], answer:2},
+    {q:"Which tag contains page metadata?", options:["&lt;meta&gt;","&lt;header&gt;","&lt;head&gt;","&lt;info&gt;"], answer:2},
+    {q:"Correct HTML for image:", options:["&lt;img src='pic.png'&gt;","&lt;image&gt;","&lt;pic&gt;","&lt;img&gt;"], answer:0},
+    {q:"Numbered list tag:", options:["&lt;ul&gt;","&lt;ol&gt;","&lt;dl&gt;","&lt;list&gt;"], answer:1},
+    {q:"Table row tag:", options:["&lt;td&gt;","&lt;tr&gt;","&lt;th&gt;","&lt;row&gt;"], answer:1},
+    {q:"Example of semantic tag:", options:["&lt;div&gt;","&lt;span&gt;","&lt;article&gt;","&lt;b&gt;"], answer:2}
+  ],
+  CSS: [
+    {q:"What does CSS stand for?", options:["Cascading Style Sheets","Colorful Style Sheets","Computer Style Sheets","Creative Style Sheets"], answer:0},
+    {q:"Change text color property?", options:["font-color","color","text-color","fgcolor"], answer:1},
+    {q:"Select class='btn' in CSS?", options:["#btn",".btn","btn","*btn"], answer:1},
+    {q:"Property for background color?", options:["bgcolor","background-color","color","background"], answer:1},
+    {q:"Value to make flexbox?", options:["display:inline","display:block","display:flex","position:flex"], answer:2},
+    {q:"Center items horizontally in flex?", options:["align-items:center","justify-content:center","text-align:center","place-items:center"], answer:1},
+    {q:"Make text bold?", options:["font-style:bold","font:bold","font-weight:bold","weight:bold"], answer:2},
+    {q:"Unit relative to root font size?", options:["px","rem","em","%"], answer:1},
+    {q:"Space outside element?", options:["padding","margin","gap","border"], answer:1},
+    {q:"Enable grid layout?", options:["display:grid","position:grid","grid:on","display:table"], answer:0}
+  ],
+  JavaScript: [
+    {q:"Declare block-scoped variable?", options:["var","let","const","define"], answer:1},
+    {q:"Parse JSON string?", options:["JSON.parse()","JSON.stringify()","parseJSON()","JSON.toObj()"], answer:0},
+    {q:"Which is NOT primitive?", options:["string","number","object","boolean"], answer:2},
+    {q:"Strict equality operator?", options:["==","=","===","!="], answer:2},
+    {q:"Console output?", options:["console.write()","console.log()","log.console()","print()"], answer:1},
+    {q:"Array length property?", options:["size","length()","length","count"], answer:2},
+    {q:"Arrow function example?", options:["function(){}","() => {}","def(){}","fn()"], answer:1},
+    {q:"Create a Promise?", options:["new Promise()","Promise.create()","make Promise","await Promise"], answer:0},
+    {q:"Select element by id?", options:["document.getElementById()","document.querySelectorAll()","window.id()","document.id()"], answer:0},
+    {q:"Stop interval?", options:["stopInterval()","pauseInterval()","clearInterval()","cancelInterval()"], answer:2}
+  ]
+};
+
+let subject = null;
+let questions = [];
+let index = 0;
+let score = 0;
+let timer = null;
+let timeLeft = 15;
+let answers = [];
+let username = "";
+
+// === Leaderboard ===
+function saveToLeaderboard(name, subject, score){
+  const key = "quiz_scores_v1";
+  let data = JSON.parse(localStorage.getItem(key) || "[]");
+  data.push({name, subject, score, date:new Date().toLocaleString()});
+  data.sort((a,b)=> b.score - a.score);
+  data = data.slice(0,5);
+  localStorage.setItem(key, JSON.stringify(data));
+}
+function getLeaderboard(){
+  return JSON.parse(localStorage.getItem("quiz_scores_v1") || "[]");
+}
+
+// --- Landing Page ---
+function showLanding(){
+  clearInterval(timer);
+  const app = document.getElementById('app');
+  app.innerHTML = `
+    <h2>Welcome to Quiz App</h2>
+    <p>Choose a subject. You have <b>15s</b> per question.</p>
+    <input id="username" placeholder="Enter your name" style="width:100%;padding:10px;margin:10px 0;">
+    <button class="subject-btn" onclick="startQuiz('HTML')">HTML</button>
+    <button class="subject-btn" onclick="startQuiz('CSS')">CSS</button>
+    <button class="subject-btn" onclick="startQuiz('JavaScript')">JavaScript</button>
+    <button class="subject-btn" onclick="showLeaderboard()"> View Leaderboard</button>
+  `;
+}
+
+// --- Start quiz ---
+function startQuiz(sub){
+  subject = sub;
+  username = document.getElementById("username").value || "Anonymous";
+  questions = QUIZ_DATA[sub];
+  index = 0;
+  score = 0;
+  answers = Array(questions.length).fill(null);
+  showQuestion();
+}
+
+// --- Show question ---
+function showQuestion(){
+  clearInterval(timer);
+  timeLeft = 15;
+  const app = document.getElementById('app');
+
+  if(index < questions.length){
+    const q = questions[index];
+    app.innerHTML = `
+      <div class="quiz-layout">
+        <div class="quiz-main">
+          <h3>${subject} Quiz</h3>
+          <div class="timer">Time Left: <span id="time">${timeLeft}</span>s</div>
+          <div class="question">Q${index+1}. ${q.q}</div>
+          ${q.options.map((opt,i)=>`
+            <label class="option"><input type="radio" name="opt" value="${i}" ${answers[index]===i?"checked":""}> ${opt}</label>
+          `).join('')}
+          <div class="row">
+            <button id="prevBtn" ${index===0?"disabled":""}>Previous</button>
+            <button id="nextBtn" ${answers[index]===null?"disabled":""}>${index === questions.length-1 ? "Submit" : "Next"}</button>
+          </div>
+        </div>
+        <div class="quiz-side">
+          <h4>Rules</h4>
+          <ul>
+            <li>15s per question</li>
+            <li>Next/Previous navigation</li>
+            <li>Auto-skip if time ends</li>
+          </ul>
+        </div>
+      </div>
+    `;
+
+    document.querySelectorAll('input[name=opt]').forEach(r=>{
+      r.onchange = ()=>{
+        answers[index] = Number(r.value);
+        document.getElementById('nextBtn').disabled = false;
+      };
+    });
+
+    document.getElementById('nextBtn').onclick = ()=>{
+      if(answers[index] === questions[index].answer) score++;
+      index++;
+      showQuestion();
+    };
+    document.getElementById('prevBtn').onclick = ()=>{
+      index--;
+      showQuestion();
+    };
+
+    timer = setInterval(()=>{
+      timeLeft--;
+      document.getElementById('time').textContent = timeLeft;
+      if(timeLeft <= 0){
+        clearInterval(timer);
+        if(answers[index] === null) answers[index] = -1;
+        index++;
+        showQuestion();
+      }
+    },1000);
+
+  } else {
+    showResult();
+  }
+}
+
+// --- Result with Review ---
+function showResult(){
+  clearInterval(timer);
+  saveToLeaderboard(username, subject, score);
+  const app = document.getElementById('app');
+
+  let reviewHtml = questions.map((q,i)=>{
+    return `
+      <div class="question">Q${i+1}. ${q.q}</div>
+      ${q.options.map((opt,idx)=>{
+        let cls = "";
+        if(idx === q.answer) cls = "correct";
+        if(answers[i] === idx && idx !== q.answer) cls = "incorrect";
+        return `<div class="option ${cls}">${opt}</div>`;
+      }).join('')}
+      <hr>
+    `;
+  }).join('');
+
+  app.innerHTML = `
+    <h2>Result</h2>
+    <p>Name: <b>${username}</b></p>
+    <p>Subject: <b>${subject}</b></p>
+    <p>Your Score: ${score}/${questions.length}</p>
+    <h3>Review Answers</h3>
+    ${reviewHtml}
+    <div class="row">
+      <button onclick="showLanding()"> Home</button>
+      <button onclick="showLeaderboard()"> Leaderboard</button>
+    </div>
+  `;
+}
+
+// --- Leaderboard ---
+function showLeaderboard(){
+  clearInterval(timer);
+  const data = getLeaderboard();
+  const app = document.getElementById('app');
+  app.innerHTML = `
+    <h2>Leaderboard (Top 5)</h2>
+    ${data.length ? `
+      <table>
+        <tr><th>#</th><th>Name</th><th>Subject</th><th>Score</th><th>Date</th></tr>
+        ${data.map((d,i)=>`
+          <tr>
+            <td>${i+1}</td>
+            <td>${d.name}</td>
+            <td>${d.subject}</td>
+            <td>${d.score}</td>
+            <td>${d.date}</td>
+          </tr>
+        `).join("")}
+      </table>
+    ` : `<p>No scores yet. Play a quiz!</p>`}
+    <button onclick="showLanding()">⬅ Back</button>
+  `;
+}
+
+// Start
+showLanding();
+</script>
+</body>
+</html>
